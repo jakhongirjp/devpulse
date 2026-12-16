@@ -1,0 +1,21 @@
+---
+source: tests/report_snapshots.rs
+expression: "render(&report, Format::Table)"
+---
+devpulse · example/project
+health score 42/100  ·  bus factor 1
+
+3 commits · 2 authors · 2 files · +30 −5 · 2026-01-01 → 2026-01-03 (2 days active)
+
+Hotspots
+  file                  commits  churn  owner               owned
+  src/render/report.rs  2        34     Example Maintainer  100%
+  a.rs                  1        1      Guest               100%
+
+Authors
+  author              commits  lines   share
+  Example Maintainer  2        +29 −5  67%
+  Guest               1        +1 −0   33%
+
+Warnings
+  ! health score 42 is below 60

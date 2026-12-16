@@ -1,0 +1,20 @@
+---
+source: tests/report_snapshots.rs
+expression: "render(&report, Format::Markdown)"
+---
+## devpulse report: `example/project`
+
+| Health | Bus factor | Commits | Authors | Files | Period |
+|---|---|---|---|---|---|
+| **42/100** ⚠️ needs attention | 1 | 3 | 2 | 2 | 2026-01-01 → 2026-01-03 |
+
+### Hotspots
+
+| File | Commits | Churn | Owner | Owned |
+|---|---:|---:|---|---:|
+| `src/render/report.rs` | 2 | 34 | Example Maintainer | 100% |
+| `a.rs` | 1 | 1 | Guest | 100% |
+
+### Warnings
+
+- health score 42 is below 60
