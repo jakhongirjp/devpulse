@@ -53,6 +53,73 @@ fn devpulse() -> Command {
     Command::cargo_bin("devpulse").unwrap()
 }
 
+fn delayed_commit() -> TempDir {
+    let repo = TempDir::new().unwrap();
+    git(repo.path(), &["init", "-q", "-b", "main"], ADA);
+    std::fs::write(repo.path().join("lib.rs"), "fn example() {}\n").unwrap();
+    git(repo.path(), &["add", "lib.rs"], ADA);
+    // Bob applied Ada's patch after the start of the reporting period.
+    let status = Process::new("git")
+        .current_dir(repo.path())
+        .args(["commit", "-q", "-m", "apply patch"])
+        .env("GIT_AUTHOR_NAME", ADA.0)
+        .env("GIT_AUTHOR_EMAIL", ADA.1)
+        .env("GIT_AUTHOR_DATE", "2023-12-11T12:00:00Z")
+        .env("GIT_COMMITTER_NAME", BOB.0)
+        .env("GIT_COMMITTER_EMAIL", BOB.1)
+        .env("GIT_COMMITTER_DATE", "2024-01-03T12:00:00Z")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    repo
+}
+
+#[test]
+fn committer_date_matches_since_and_preserves_authorship() {
+    let repo = delayed_commit();
+    let report = |since: &str| {
+        let out = devpulse()
+            .args(["report", "--format", "json", "--since", since, "--repo"])
+            .arg(repo.path())
+            .assert()
+            .success();
+        serde_json::from_slice::<serde_json::Value>(&out.get_output().stdout).unwrap()
+    };
+
+    let v = report("2024-01-01T00:00:00Z");
+    assert_eq!(v["summary"]["commits"], 1);
+    assert_eq!(v["summary"]["first_commit"], "2024-01-03T12:00:00Z");
+    assert_eq!(v["summary"]["last_commit"], "2024-01-03T12:00:00Z");
+    assert_eq!(v["weekly_activity"][0]["week"], "2024-W01");
+    assert_eq!(v["authors"][0]["author"]["name"], ADA.0);
+    assert_eq!(v["authors"][0]["author"]["email"], ADA.1);
+    assert_eq!(report("2024-01-04T00:00:00Z")["summary"]["commits"], 0);
+}
+
+#[test]
+fn committer_date_drives_recency() {
+    use chrono::{TimeZone, Utc};
+    use devpulse::analysis::{Options, Thresholds, analyze, health_eval};
+    use devpulse::git::{GitCli, History, Query};
+
+    let repo = delayed_commit();
+    let git = GitCli::open(repo.path()).unwrap();
+    let commits = git.commits(&Query::default()).unwrap();
+    let analysis = analyze(&commits, &Options::default());
+    let thresholds = Thresholds {
+        max_days_since_commit: 2,
+        ..Thresholds::default()
+    };
+    let now = Utc.with_ymd_and_hms(2024, 1, 4, 12, 0, 0).unwrap();
+    let health = health_eval(&analysis, &thresholds, now);
+    assert!(
+        !health
+            .violations
+            .iter()
+            .any(|v| v.rule == "max_days_since_commit")
+    );
+}
+
 #[test]
 fn json_report_has_expected_metrics() {
     let repo = fixture();

@@ -9,7 +9,7 @@ change most and hurt most (hotspots), shows who owns what, computes the
 **bus factor**, and turns all of it into a 0–100 health score you can gate CI on.
 
 ```text
-$ devpulse report --since 2024-01-01 --top 5      # run on the ripgrep repository
+$ devpulse report --since 2023-12-01 --top 5      # illustrative ripgrep report
 devpulse · ripgrep
 health score 69/100  ·  bus factor 1
 
@@ -65,6 +65,16 @@ devpulse check                                    # exit 1 if thresholds fail
 ```
 
 Exit codes: `0` success, `1` check failed, `2` usage or runtime error.
+
+### Which date counts?
+
+`report` and `check` pass `--since` to `git log`, which filters by committer
+date. The report range, active days, weekly activity and recency checks use
+that same timestamp. Calendar dates and ISO weeks are shown in UTC.
+
+For example, if Ada wrote a patch in December 2023 and Bob committed it on
+January 3, 2024, `--since 2024-01-01` includes the change in January's activity.
+Ada still gets credit in the author and ownership statistics.
 
 ### Configuration
 

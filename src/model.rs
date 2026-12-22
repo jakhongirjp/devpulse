@@ -7,7 +7,7 @@ use serde::Serialize;
 pub struct Commit {
     pub hash: String,
     pub author: Author,
-    /// Seconds since the Unix epoch (author date).
+    /// Seconds since the Unix epoch (committer date).
     pub timestamp: i64,
     pub subject: String,
     pub changes: Vec<FileChange>,
