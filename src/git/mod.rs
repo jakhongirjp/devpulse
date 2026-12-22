@@ -81,8 +81,9 @@ impl History for GitCli {
         if query.revision.is_none() && !self.has_head()? {
             return Ok(Vec::new());
         }
+        // Match git log --since on committer time, but credit the original author.
         let format = format!(
-            "--format={RECORD_SEP}%H{FIELD_SEP}%aN{FIELD_SEP}%aE{FIELD_SEP}%at{FIELD_SEP}%s"
+            "--format={RECORD_SEP}%H{FIELD_SEP}%aN{FIELD_SEP}%aE{FIELD_SEP}%ct{FIELD_SEP}%s"
         );
         let mut cmd = Command::new("git");
         cmd.arg("-C")
